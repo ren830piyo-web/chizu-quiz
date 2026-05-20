@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地図記号クイズ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+    background: #f0f7ff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header {
+    background: #1a6fc4;
+    color: #fff;
+    width: 100%;
+    text-align: center;
+    padding: 1rem;
+    font-size: 1.4rem;
+    font-weight: bold;
+    letter-spacing: 0.1em;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  header span { font-size: 0.9rem; font-weight: normal; margin-left: 0.5rem; opacity: 0.85; }
+  .tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin: 1.5rem 1rem 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .tab {
+    padding: 0.5rem 1.2rem;
+    border-radius: 20px;
+    border: 2px solid #1a6fc4;
+    background: #fff;
+    color: #1a6fc4;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .tab.active, .tab:hover { background: #1a6fc4; color: #fff; }
+
+  /* ===== 一覧 ===== */
+  #view-list { width: 100%; max-width: 900px; padding: 1rem; }
+  .category-title {
+    font-size: 1rem;
+    font-weight: bold;
+    color: #1a6fc4;
+    border-left: 4px solid #1a6fc4;
+    padding-left: 0.5rem;
+    margin: 1.2rem 0 0.6rem;
+  }
+  .symbol-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 0.75rem;
+  }
+  .symbol-card {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    border: 2px solid transparent;
+  }
+  .symbol-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(26,111,196,0.2); border-color: #1a6fc4; }
+  .symbol-card .sym { font-size: 2rem; line-height: 1.4; }
+  .symbol-card .sym svg { width: 40px; height: 40px; }
+  .symbol-card .name { font-size: 0.8rem; font-weight: bold; margin-top: 0.3rem; color: #333; }
+  .symbol-card .reading { font-size: 0.65rem; color: #888; }
+
+  /* ===== クイズ ===== */
+  #view-quiz { width: 100%; max-width: 600px; padding: 1.5rem 1rem; }
+  .quiz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  .quiz-progress { font-size: 0.85rem; color: #555; }
+  .quiz-score { font-size: 0.85rem; font-weight: bold; color: #1a6fc4; }
+  .progress-bar { height: 6px; background: #dde6f0; border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  .progress-fill { height: 100%; background: #1a6fc4; border-radius: 3px; transition: width 0.3s; }
+  .quiz-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 2rem 1.5rem;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    margin-bottom: 1.5rem;
+  }
+  .quiz-question { font-size: 0.95rem; color: #555; margin-bottom: 1rem; }
+  .quiz-symbol { font-size: 3.5rem; line-height: 1.3; }
+  .quiz-symbol svg { width: 80px; height: 80px; }
+  .quiz-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  .choice-btn {
+    padding: 0.9rem 0.5rem;
+    border-radius: 10px;
+    border: 2px solid #c8ddf0;
+    background: #f5f9ff;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.15s;
+    color: #333;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: #1a6fc4; background: #e4f0ff; }
+  .choice-btn.correct { background: #d4f7d4; border-color: #2a9d2a; color: #1a6e1a; }
+  .choice-btn.wrong   { background: #fde8e8; border-color: #d93636; color: #8b0000; }
+  .choice-btn:disabled { cursor: default; }
+  .quiz-result {
+    text-align: center;
+    padding: 2rem;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  }
+  .result-emoji { font-size: 3rem; }
+  .result-score { font-size: 2rem; font-weight: bold; color: #1a6fc4; margin: 0.5rem 0; }
+  .result-msg { color: #555; margin-bottom: 1.5rem; }
+  .btn-retry {
+    padding: 0.75rem 2rem;
+    background: #1a6fc4;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-retry:hover { background: #155aa0; }
+
+  /* ===== モーダル ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 16px;
+    padding: 2rem;
+    max-width: 360px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  }
+  .modal .sym-big { font-size: 4rem; margin-bottom: 0.5rem; }
+  .modal .sym-big svg { width: 80px; height: 80px; }
+  .modal h2 { font-size: 1.4rem; color: #1a6fc4; margin-bottom: 0.25rem; }
+  .modal .reading-m { font-size: 0.85rem; color: #888; margin-bottom: 1rem; }
+  .modal .desc { font-size: 0.9rem; color: #444; line-height: 1.7; margin-bottom: 1.25rem; }
+  .modal-close {
+    padding: 0.5rem 1.5rem;
+    border: 2px solid #1a6fc4;
+    background: #fff;
+    color: #1a6fc4;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .modal-close:hover { background: #1a6fc4; color: #fff; }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>🗾 地図記号クイズ<span>— 楽しく覚えよう！</span></header>
+
+<div class="tabs">
+  <button class="tab active" onclick="showView('list')">📖 一覧で覚える</button>
+  <button class="tab" onclick="showView('quiz')">❓ クイズに挑戦</button>
+</div>
+
+<!-- 一覧 -->
+<div id="view-list"></div>
+
+<!-- クイズ -->
+<div id="view-quiz" class="hidden"></div>
+
+<!-- モーダル -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="sym-big" id="modal-sym"></div>
+    <h2 id="modal-name"></h2>
+    <div class="reading-m" id="modal-reading"></div>
+    <div class="desc" id="modal-desc"></div>
+    <button class="modal-close" onclick="closeModal()">閉じる</button>
+  </div>
+</div>
+
+<script>
+// ===== データ =====
+const SYMBOLS = [
+  // 公共施設
+  { cat:'公共施設', sym:'🏛', name:'市役所・区役所', reading:'しやくしょ・くやくしょ', desc:'市や区の役所を表す記号です。丸の中に点が入ったような形をしています。' },
+  { cat:'公共施設', sym:'📮', name:'郵便局', reading:'ゆうびんきょく', desc:'手紙や荷物を送る郵便局を表す記号です。「〒」マークが由来です。' },
+  { cat:'公共施設', sym:'🚔', name:'警察署', reading:'けいさつしょ', desc:'警察署を表す記号です。交番（こうばん）とは別の記号があります。' },
+  { cat:'公共施設', sym:'🚒', name:'消防署', reading:'しょうぼうしょ', desc:'火事などのときに出動する消防署を表す記号です。' },
+  { cat:'公共施設', sym:'🏥', name:'病院', reading:'びょういん', desc:'病院を表す記号です。赤い十字の形をイメージした記号です。' },
+  { cat:'公共施設', sym:'📚', name:'図書館', reading:'としょかん', desc:'本を読んだり借りたりできる図書館を表す記号です。' },
+  { cat:'公共施設', sym:'🏫', name:'小・中学校', reading:'しょう・ちゅうがっこう', desc:'小学校や中学校を表す記号です。旗のような形をしています。' },
+  { cat:'公共施設', sym:'🎓', name:'高等学校', reading:'こうとうがっこう', desc:'高校を表す記号です。小中学校とは少し異なる記号です。' },
+  // 宗教・文化
+  { cat:'宗教・文化', sym:'⛩', name:'神社', reading:'じんじゃ', desc:'神社を表す記号です。鳥居（とりい）の形をしています。' },
+  { cat:'宗教・文化', sym:'卍', name:'寺院', reading:'じいん', desc:'お寺を表す記号です。「卍（まんじ）」の形をしています。' },
+  { cat:'宗教・文化', sym:'†', name:'教会', reading:'きょうかい', desc:'キリスト教の教会を表す記号です。十字架の形です。' },
+  { cat:'宗教・文化', sym:'🏯', name:'城跡', reading:'しろあと', desc:'昔のお城の跡地を表す記号です。城の形をしたシンボルです。' },
+  { cat:'宗教・文化', sym:'🏛', name:'博物館・美術館', reading:'はくぶつかん・びじゅつかん', desc:'博物館や美術館を表す記号です。' },
+  // 土地利用
+  { cat:'土地の利用', sym:'🌾', name:'水田（田んぼ）', reading:'すいでん', desc:'お米を作る田んぼを表す記号です。水を引いた田の形をイメージしています。' },
+  { cat:'土地の利用', sym:'🌿', name:'畑', reading:'はたけ', desc:'野菜や麦などを作る畑を表す記号です。' },
+  { cat:'土地の利用', sym:'🍎', name:'果樹園', reading:'かじゅえん', desc:'りんごやみかんなどの果物を育てる果樹園を表す記号です。' },
+  { cat:'土地の利用', sym:'🌲', name:'針葉樹林', reading:'しんようじゅりん', desc:'スギやヒノキなど、とがった葉の木が生える森を表す記号です。' },
+  { cat:'土地の利用', sym:'🌳', name:'広葉樹林', reading:'こうようじゅりん', desc:'ケヤキやブナなど、広い葉の木が生える森を表す記号です。' },
+  { cat:'土地の利用', sym:'🏭', name:'工場', reading:'こうじょう', desc:'ものを作る工場を表す記号です。煙突のような形をしています。' },
+  // 交通・地形
+  { cat:'交通・地形', sym:'⛽', name:'発電所・変電所', reading:'はつでんしょ・へんでんしょ', desc:'電気を作ったり送ったりする施設を表す記号です。' },
+  { cat:'交通・地形', sym:'🌉', name:'橋', reading:'はし', desc:'川や谷を渡る橋を地図上で表す記号です。' },
+  { cat:'交通・地形', sym:'△', name:'三角点', reading:'さんかくてん', desc:'土地の高さを正確に測るための点を表す記号です。山の頂上付近によく見られます。' },
+  { cat:'交通・地形', sym:'●', name:'水準点', reading:'すいじゅんてん', desc:'高さの基準となる点を表す記号です。道路などに埋められています。' },
+  { cat:'交通・地形', sym:'🌊', name:'海岸線', reading:'かいがんせん', desc:'陸と海の境目を表す線です。地図では実線で描かれます。' },
+];
+
+const CATEGORIES = [...new Set(SYMBOLS.map(s => s.cat))];
+
+// ===== 一覧 =====
+function buildList() {
+  const el = document.getElementById('view-list');
+  el.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const items = SYMBOLS.filter(s => s.cat === cat);
+    el.innerHTML += `<div class="category-title">${cat}</div>
+      <div class="symbol-grid">${items.map((s,i) => `
+        <div class="symbol-card" onclick="openModal(${SYMBOLS.indexOf(s)})">
+          <div class="sym">${s.sym}</div>
+          <div class="name">${s.name}</div>
+          <div class="reading">${s.reading}</div>
+        </div>`).join('')}
+      </div>`;
+  });
+}
+
+function openModal(idx) {
+  const s = SYMBOLS[idx];
+  document.getElementById('modal-sym').innerHTML = s.sym;
+  document.getElementById('modal-name').textContent = s.name;
+  document.getElementById('modal-reading').textContent = s.reading;
+  document.getElementById('modal-desc').textContent = s.desc;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+// ===== クイズ =====
+let qIdx = 0, qList = [], score = 0, answered = false;
+const QUIZ_COUNT = 10;
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function startQuiz() {
+  qList = shuffle(SYMBOLS).slice(0, QUIZ_COUNT);
+  qIdx = 0; score = 0;
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const el = document.getElementById('view-quiz');
+  if (qIdx >= QUIZ_COUNT) { showResult(el); return; }
+  answered = false;
+  const q = qList[qIdx];
+  const others = shuffle(SYMBOLS.filter(s => s.name !== q.name)).slice(0, 3);
+  const choices = shuffle([q, ...others]);
+  const pct = (qIdx / QUIZ_COUNT * 100).toFixed(0);
+  el.innerHTML = `
+    <div class="quiz-header">
+      <div class="quiz-progress">問題 ${qIdx+1} / ${QUIZ_COUNT}</div>
+      <div class="quiz-score">正解 ${score} 問</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="quiz-card">
+      <div class="quiz-question">この地図記号は何を表していますか？</div>
+      <div class="quiz-symbol">${q.sym}</div>
+    </div>
+    <div class="quiz-choices">
+      ${choices.map(c => `<button class="choice-btn" onclick="answer(this,'${c.name}','${q.name}')">${c.name}</button>`).join('')}
+    </div>`;
+}
+
+function answer(btn, chosen, correct) {
+  if (answered) return;
+  answered = true;
+  const btns = document.querySelectorAll('.choice-btn');
+  btns.forEach(b => {
+    b.disabled = true;
+    if (b.textContent === correct) b.classList.add('correct');
+  });
+  if (chosen === correct) { score++; btn.classList.add('correct'); }
+  else { btn.classList.add('wrong'); }
+  setTimeout(() => { qIdx++; renderQuiz(); }, 1200);
+}
+
+function showResult(el) {
+  const pct = Math.round(score / QUIZ_COUNT * 100);
+  const emoji = pct >= 90 ? '🏆' : pct >= 60 ? '😊' : '📖';
+  const msg = pct >= 90 ? 'すばらしい！地図記号マスターだ！'
+            : pct >= 60 ? 'よくできました！もう少しで満点！'
+            : 'もう一度チャレンジしてみよう！';
+  el.innerHTML = `
+    <div class="quiz-result">
+      <div class="result-emoji">${emoji}</div>
+      <div class="result-score">${score} / ${QUIZ_COUNT} 問正解</div>
+      <div class="result-msg">${msg}</div>
+      <button class="btn-retry" onclick="startQuiz()">もう一度チャレンジ！</button>
+    </div>`;
+}
+
+// ===== タブ切替 =====
+function showView(v) {
+  document.getElementById('view-list').classList.toggle('hidden', v !== 'list');
+  document.getElementById('view-quiz').classList.toggle('hidden', v !== 'quiz');
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (i===0&&v==='list')||(i===1&&v==='quiz')));
+  if (v === 'quiz') startQuiz();
+}
+
+buildList();
+</script>
+</body>
+</html>
